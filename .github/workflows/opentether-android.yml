@@ -1,4 +1,4 @@
-name: OpenTether Android Port v0.2
+name: OpenTether Android Port v0.2.1
 on:
   workflow_dispatch:
   push:
@@ -404,7 +404,19 @@ jobs:
           sdkmanager="$(command -v sdkmanager || true)"
           if [[ -z "$sdkmanager" ]]; then sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
           yes | "$sdkmanager" --licenses >/dev/null || true
-          "$sdkmanager" 'platforms;android-37' 'platform-tools'
+          # API 37 uses a major.minor SDK package name.
+          "$sdkmanager" --install 'platforms;android-37.0' 'platform-tools'
+          test -s "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          # Match Gradle's compile SDK hash to the installed package.
+          python3 - <<'PYSDK'
+          from pathlib import Path
+          p = Path("upstream/android/app/build.gradle.kts")
+          s = p.read_text()
+          old = "    compileSdk = 37"
+          assert s.count(old) == 1, "Unexpected upstream compileSdk configuration"
+          p.write_text(s.replace(old, "    compileSdk {\n        version = release(37) {\n            minorApiLevel = 0\n        }\n    }", 1))
+          PYSDK
+          grep -A5 'compileSdk {' upstream/android/app/build.gradle.kts
           ndk="${ANDROID_NDK_LATEST_HOME:-}"
           if [[ ! -d "$ndk" ]]; then ndk="$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)"; fi
           if [[ ! -d "$ndk" ]]; then
@@ -437,6 +449,6 @@ jobs:
       - name: Upload installables
         uses: actions/upload-artifact@v4
         with:
-          name: OpenTether-Android-to-Android-v0.2
+          name: OpenTether-Android-to-Android-v0.2.1
           path: output/*
           if-no-files-found: error
