@@ -1,0 +1,177 @@
+name: X00TD OTG kernel candidate build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/x00td-otg-kernel-build.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      BASE_SHORT: a598e30e2dd2
+      CLANG_COMMIT: f60b8b55282f002f594f452ce22dfd6cf1fd7e3c
+      CLANG_REV: clang-r596125
+    steps:
+      - name: Extract candidate patch and run host decision tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate output logs
+          base64 -d > candidate.zip <<'KERNEL_PATCH_ARCHIVE'
+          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
+          KERNEL_PATCH_ARCHIVE
+          unzip -t candidate.zip
+          unzip -q candidate.zip -d candidate
+          cc -std=c11 -Wall -Wextra -Werror -O2 candidate/test-host-entry.c -o candidate/host-entry-test
+          candidate/host-entry-test | tee logs/host-entry-test.log
+          git apply --stat candidate/0001-dwc3-msm-host-lifecycle.patch
+      - name: Install host and cross compilation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev libncurses-dev device-tree-compiler lz4 cpio rsync dwarves gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi python3 curl jq unzip zip
+      - name: Fetch exact kernel revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=$(curl -fsSL --retry 3 "https://api.github.com/repos/LineageOS/android_kernel_asus_sdm660/commits/$BASE_SHORT" | jq -er '.sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ && "$sha" == "$BASE_SHORT"* ]]
+          git init kernel
+          git -C kernel remote add origin https://github.com/LineageOS/android_kernel_asus_sdm660.git
+          git -C kernel fetch --depth=1 origin "$sha"
+          git -C kernel checkout --detach FETCH_HEAD
+          test "$(git -C kernel rev-parse HEAD)" = "$sha"
+          printf '%s\n' "$sha" | tee logs/kernel-base-commit.txt
+          for cfg in sdm660-perf_defconfig common.config debugfs.config X00TD.config; do test -f "kernel/arch/arm64/configs/vendor/$cfg"; done
+      - name: Fetch Android Clang r596125
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p clang-toolchain
+          repo=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          # Gitiles can reject large archives; fall back to a pinned git checkout.
+          if curl -fL --retry 2 "$repo/+archive/$CLANG_COMMIT/$CLANG_REV.tar.gz" -o clang.tar.gz && tar -tzf clang.tar.gz >/dev/null; then
+            tar -xzf clang.tar.gz -C clang-toolchain
+          else
+            rm -f clang.tar.gz
+            git init clang-repo
+            git -C clang-repo remote add origin "$repo"
+            git -C clang-repo sparse-checkout init --cone
+            git -C clang-repo sparse-checkout set "$CLANG_REV"
+            git -C clang-repo fetch --depth=1 --filter=blob:none origin "$CLANG_COMMIT"
+            git -C clang-repo checkout --detach FETCH_HEAD
+            test "$(git -C clang-repo rev-parse HEAD)" = "$CLANG_COMMIT"
+            cp -a "clang-repo/$CLANG_REV/." clang-toolchain/
+          fi
+          rm -f clang.tar.gz
+          test -x clang-toolchain/bin/clang
+          test -x clang-toolchain/bin/ld.lld
+          clang-toolchain/bin/clang --version | tee logs/clang-version.txt
+          grep -q 'clang version 22.0.2' logs/clang-version.txt
+          echo "$GITHUB_WORKSPACE/clang-toolchain/bin" >> "$GITHUB_PATH"
+          printf '%s\n' "$CLANG_COMMIT" > logs/clang-source-commit.txt
+          if test -f clang-toolchain/BUILD_INFO; then cp clang-toolchain/BUILD_INFO logs/clang-BUILD_INFO.txt; fi
+      - name: Apply and verify exact-source patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch="$GITHUB_WORKSPACE/candidate/0001-dwc3-msm-host-lifecycle.patch"
+          git -C kernel apply --check "$patch"
+          git -C kernel apply "$patch"
+          git -C kernel diff --check
+          test "$(git -C kernel diff --name-only)" = drivers/usb/dwc3/dwc3-msm.c
+          git -C kernel apply --reverse --check "$patch"
+          git -C kernel diff > logs/applied-kernel.diff
+      - name: Configure exact X00TD target and compile full ARM64 kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(O="$GITHUB_WORKSPACE/kernel-out" ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang HOSTCC=clang HOSTCXX=clang++ CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu-)
+          make -C kernel "${args[@]}" vendor/sdm660-perf_defconfig vendor/common.config vendor/debugfs.config vendor/X00TD.config 2>&1 | tee logs/configure.log
+          grep -Eq '^CONFIG_USB_DWC3_MSM=(y|m)$' kernel-out/.config
+          grep -q '^CONFIG_ARM64=y$' kernel-out/.config
+          # The full default target includes the device-specific appended DTB image.
+          make -C kernel "${args[@]}" -j"$(nproc)" 2>&1 | tee logs/kernel-build.log
+          test -s kernel-out/arch/arm64/boot/Image.gz-dtb
+          test -s kernel-out/vmlinux
+          readelf -h kernel-out/vmlinux | tee logs/vmlinux-elf.txt
+          grep -q 'AArch64' logs/vmlinux-elf.txt
+          test -s kernel-out/drivers/usb/dwc3/dwc3-msm.o
+          make -s -C kernel "${args[@]}" kernelrelease | tee logs/kernelrelease.txt
+      - name: Package only compiled kernel candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp kernel-out/arch/arm64/boot/Image.gz-dtb output/
+          cp kernel-out/.config output/kernel.config
+          cp logs/kernel-base-commit.txt logs/clang-version.txt logs/clang-source-commit.txt logs/kernelrelease.txt logs/applied-kernel.diff output/
+          cp candidate/README.txt candidate/0001-dwc3-msm-host-lifecycle.patch output/
+          if test -f kernel-out/Module.symvers; then cp kernel-out/Module.symvers output/; fi
+          printf '%s\n' 'Compiled kernel candidate only. Not boot.img, not a flashable ZIP. APatch, boot header, original ramdisk, vendor module ABI and hardware compatibility need verification before any installation.' > output/INSTALL-STATUS.txt
+          (cd output && sha256sum * > SHA256SUMS.txt)
+      - name: Upload successful ARM64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: X00TD-OTG-compiled-kernel-candidate
+          path: output/*
+          if-no-files-found: error
+      - name: Preserve compiler diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: X00TD-OTG-build-diagnostics
+          path: logs/
+          if-no-files-found: warn
